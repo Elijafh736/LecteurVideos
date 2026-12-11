@@ -16,6 +16,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import java.util.Locale
@@ -73,13 +74,20 @@ fun bindHeart(iv: ImageView, fav: Boolean, subColor: Int) {
 
 // ---------------------------------------------------------------- liste de vidéos
 
+private fun smallHeart(ctx: Context, size: Int): ImageView = ImageView(ctx).apply {
+    setImageResource(R.drawable.ic_heart_fill)
+    setColorFilter(0xFFFF5A6E.toInt())
+    contentDescription = "Favori"
+    visibility = View.GONE
+    layoutParams = LinearLayout.LayoutParams(ctx.dp(size), ctx.dp(size))
+}
+
 class VideoRowAdapter(
     private val ctx: Context,
     private val pal: Palette,
     private val prefs: Prefs,
     private val onOpen: (VideoItem) -> Unit,
-    private val onLongPress: (VideoItem) -> Unit,
-    private val onFav: (VideoItem) -> Unit
+    private val onLongPress: (VideoItem) -> Unit
 ) : RecyclerView.Adapter<VideoRowAdapter.VH>() {
 
     private var items: List<VideoItem> = emptyList()
@@ -88,6 +96,8 @@ class VideoRowAdapter(
         items = list
         notifyDataSetChanged()
     }
+
+    fun itemAt(i: Int): VideoItem? = items.getOrNull(i)
 
     class VH(
         val root: LinearLayout, val thumb: ImageView, val dur: TextView,
@@ -98,12 +108,12 @@ class VideoRowAdapter(
         val row = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(ctx.dp(16), ctx.dp(6), ctx.dp(4), ctx.dp(6))
-            setBackgroundResource(ctx.selectableBg())
+            setPadding(ctx.dp(16), ctx.dp(6), ctx.dp(16), ctx.dp(6))
+            foreground = ContextCompat.getDrawable(ctx, ctx.selectableBg())
             layoutParams = RecyclerView.LayoutParams(MATCH, WRAP)
         }
         val box = FrameLayout(ctx).apply {
-            roundCorners(ctx.dp(10).toFloat())
+            roundCorners(ctx.dp(prefs.thumbR).toFloat())
             setBackgroundColor(0xFF2A2A2A.toInt())
         }
         val thumb = ImageView(ctx).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
@@ -120,15 +130,18 @@ class VideoRowAdapter(
         val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         val title = makeLabel(ctx, "", 15f, pal.text, lines = 2)
         val meta = makeLabel(ctx, "", 12f, pal.sub)
-        col.addView(title)
-        col.addView(meta)
-        row.addView(col, LinearLayout.LayoutParams(0, WRAP, 1f).apply { marginStart = ctx.dp(12) })
-
-        val heart = ImageView(ctx).apply {
-            setPadding(ctx.dp(10), ctx.dp(10), ctx.dp(10), ctx.dp(10))
-            contentDescription = "Favori"
+        val heart = smallHeart(ctx, 13).apply {
+            (layoutParams as LinearLayout.LayoutParams).marginStart = ctx.dp(6)
         }
-        row.addView(heart, LinearLayout.LayoutParams(ctx.dp(44), ctx.dp(44)))
+        val metaLine = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        metaLine.addView(meta, LinearLayout.LayoutParams(WRAP, WRAP))
+        metaLine.addView(heart)
+        col.addView(title)
+        col.addView(metaLine)
+        row.addView(col, LinearLayout.LayoutParams(0, WRAP, 1f).apply { marginStart = ctx.dp(12) })
         return VH(row, thumb, dur, title, meta, heart)
     }
 
@@ -137,11 +150,10 @@ class VideoRowAdapter(
         h.title.text = v.name
         h.meta.text = v.folder + " · " + Formatter.formatShortFileSize(ctx, v.size)
         h.dur.text = fmtDuration(v.duration)
+        h.heart.visibility = if (prefs.isFav(v.path)) View.VISIBLE else View.GONE
         Glide.with(h.thumb).load(v.uri).centerCrop().into(h.thumb)
-        bindHeart(h.heart, prefs.isFav(v.path), pal.sub)
         h.root.setOnClickListener { onOpen(v) }
         h.root.setOnLongClickListener { onLongPress(v); true }
-        h.heart.setOnClickListener { onFav(v) }
     }
 
     override fun getItemCount() = items.size
@@ -154,8 +166,7 @@ class VideoGridAdapter(
     private val pal: Palette,
     private val prefs: Prefs,
     private val onOpen: (VideoItem) -> Unit,
-    private val onLongPress: (VideoItem) -> Unit,
-    private val onFav: (VideoItem) -> Unit
+    private val onLongPress: (VideoItem) -> Unit
 ) : RecyclerView.Adapter<VideoGridAdapter.VH>() {
 
     private var items: List<VideoItem> = emptyList()
@@ -178,7 +189,7 @@ class VideoGridAdapter(
             }
         }
         val box = FrameLayout(ctx).apply {
-            roundCorners(ctx.dp(12).toFloat())
+            roundCorners(ctx.dp(prefs.thumbR + 2).toFloat())
             setBackgroundColor(0xFF2A2A2A.toInt())
         }
         val thumb = ImageView(ctx).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
@@ -191,10 +202,14 @@ class VideoGridAdapter(
             setMargins(0, 0, ctx.dp(6), ctx.dp(6))
         })
         val heart = ImageView(ctx).apply {
-            setPadding(ctx.dp(8), ctx.dp(8), ctx.dp(8), ctx.dp(8))
+            setImageResource(R.drawable.ic_heart_fill)
+            setColorFilter(0xFFFF5A6E.toInt())
             contentDescription = "Favori"
+            visibility = View.GONE
         }
-        box.addView(heart, FrameLayout.LayoutParams(ctx.dp(40), ctx.dp(40), Gravity.TOP or Gravity.END))
+        box.addView(heart, FrameLayout.LayoutParams(ctx.dp(18), ctx.dp(18), Gravity.TOP or Gravity.END).apply {
+            setMargins(0, ctx.dp(6), ctx.dp(6), 0)
+        })
         cell.addView(box, LinearLayout.LayoutParams(MATCH, ctx.dp(104)))
         val title = makeLabel(ctx, "", 12f, pal.text).apply { setPadding(ctx.dp(2), ctx.dp(4), ctx.dp(2), 0) }
         cell.addView(title)
@@ -205,11 +220,10 @@ class VideoGridAdapter(
         val v = items[position]
         h.title.text = v.name
         h.dur.text = fmtDuration(v.duration)
+        h.heart.visibility = if (prefs.isFav(v.path)) View.VISIBLE else View.GONE
         Glide.with(h.thumb).load(v.uri).centerCrop().into(h.thumb)
-        bindHeart(h.heart, prefs.isFav(v.path), 0xFFFFFFFF.toInt())
         h.root.setOnClickListener { onOpen(v) }
         h.root.setOnLongClickListener { onLongPress(v); true }
-        h.heart.setOnClickListener { onFav(v) }
     }
 
     override fun getItemCount() = items.size
