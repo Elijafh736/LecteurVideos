@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Vidéos</string>
+    <string name="search">Rechercher</string>
+    <string name="sort_date">Trier par date</string>
+    <string name="sort_name">Trier par nom</string>
+    <string name="sort_size">Trier par taille</string>
+    <string name="refresh">Actualiser</string>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <color name="bg">#FF000000</color>
+    <color name="text_primary">#FFFFFFFF</color>
+    <color name="text_secondary">#FF9A9A9A</color>
+    <color name="thumb_bg">#FF2A2A2A</color>
+    <color name="accent">#FF3E91FF</color>
+    <color name="icon_bg">#FF1F6FEB</color>
+</resources>
